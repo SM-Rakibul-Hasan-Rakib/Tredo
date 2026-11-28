@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
 import { createAdminOrder } from '@/app/actions/admin'
 import { DELIVERY, sizesOf, tk, type Zone } from '@/lib/format'
-import type { OrderSource, OrderStatus, Product, Reseller } from '@/lib/types'
+import { RESELLER_MODES, type OrderSource, type OrderStatus, type Product, type Reseller, type ResellerMode } from '@/lib/types'
 import { Row } from './ui'
 import { MediaField } from './media-field'
 import { notify } from './swal'
@@ -15,9 +15,12 @@ export function OrderForm({ products, resellers }: { products: Product[]; resell
   const [pending, start] = useTransition()
   const [err, setErr] = useState('')
   const [src, setSrc] = useState<OrderSource>('Messenger')
-  const [f, setF] = useState({ name: '', phone: '', address: '', zone: 'Inside Dhaka' as Zone, delivery_charge: 70, courier_cost: 60, courier_name: 'Steadfast', packaging_cost: 25, discount: 0, advance: 0, status: 'Pending' as OrderStatus, note: '', reseller_id: resellers[0]?.id ?? 0, paste: '', image_url: '' })
+  const blank = () => ({ name: '', phone: '', address: '', zone: 'Inside Dhaka' as Zone, delivery_charge: DELIVERY['Inside Dhaka'].charge as number, courier_cost: DELIVERY['Inside Dhaka'].courier as number, courier_name: 'Steadfast', packaging_cost: 25, discount: 0, advance: 0, status: 'Pending' as OrderStatus, note: '', reseller_id: resellers[0]?.id ?? 0, paste: '', image_url: '', reseller_mode: (resellers[0]?.default_mode ?? 'commission') as ResellerMode })
+  const [f, setF] = useState(blank)
   const first = products[0]
-  const [lines, setLines] = useState<Line[]>(first ? [{ productId: first.id, size: sizesOf(first.stock)[0] ?? '', qty: 1, unitPrice: first.sell_price }] : [])
+  const firstLines = (): Line[] => (first ? [{ productId: first.id, size: sizesOf(first.stock)[0] ?? '', qty: 1, unitPrice: first.sell_price }] : [])
+  const [lines, setLines] = useState<Line[]>(firstLines)
+  const [formKey, setFormKey] = useState(0)
   const set = (k: keyof typeof f, v: string | number) => setF((x) => ({ ...x, [k]: v }))
   const p = (id: number) => products.find((x) => x.id === id)!
 
@@ -33,9 +36,13 @@ export function OrderForm({ products, resellers }: { products: Product[]; resell
   const calc = useMemo(() => {
     const goods = lines.reduce((a, l) => a + l.unitPrice * l.qty, 0)
     const cogs = lines.reduce((a, l) => a + (p(l.productId)?.buy_price ?? 0) * l.qty, 0)
-    const rc = src === 'Reseller' ? lines.reduce((a, l) => a + Math.max(0, (l.unitPrice - (p(l.productId)?.reseller_price ?? l.unitPrice)) * l.qty), 0) : 0
+    const isRes = src === 'Reseller'
+    const resGoods = lines.reduce((a, l) => a + (p(l.productId)?.reseller_price ?? l.unitPrice) * l.qty, 0)
+    const rc = isRes && f.reseller_mode === 'commission' ? lines.reduce((a, l) => a + Math.max(0, (l.unitPrice - (p(l.productId)?.reseller_price ?? l.unitPrice)) * l.qty), 0) : 0
+    const pabo = !isRes || f.reseller_mode === 'commission' ? 0 : f.reseller_mode === 'reseller_price' ? resGoods : f.reseller_mode === 'reseller_price_delivery' ? resGoods + f.delivery_charge : goods - f.discount + f.delivery_charge
+    const income = pabo || null
     const revenue = goods - f.discount + f.delivery_charge
-    return { goods, cogs, rc, revenue, profit: revenue - cogs - f.courier_cost - f.packaging_cost - rc }
+    return { goods, cogs, rc, revenue, pabo, profit: (income ?? revenue) - cogs - f.courier_cost - f.packaging_cost - rc }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines, f, src])
 
@@ -45,9 +52,14 @@ export function OrderForm({ products, resellers }: { products: Product[]; resell
       const r = await createAdminOrder({
         source: src, status: f.status, customer_name: f.name, phone: f.phone, address: f.address, zone: f.zone,
         delivery_charge: f.delivery_charge, courier_cost: f.courier_cost, courier_name: f.courier_name, packaging_cost: f.packaging_cost,
-        discount: f.discount, advance: f.advance, note: f.note, reseller_id: src === 'Reseller' ? f.reseller_id : null, items: lines, image_url: f.image_url || null,
+        discount: f.discount, advance: f.advance, note: f.note, reseller_id: src === 'Reseller' ? f.reseller_id : null, reseller_mode: src === 'Reseller' ? f.reseller_mode : undefined, items: lines, image_url: f.image_url || null,
       })
-      if (r.ok) { notify('Order created!', { text: `Order #${1000 + r.id} save hoyeche` }); router.push(`/admin/orders/${r.id}`) }
+      if (r.ok) {
+        notify('Order created!', { text: `Order #${1000 + r.id} save hoyeche` })
+        // sob input clear, tarpor orders page e
+        setF(blank()); setLines(firstLines()); setSrc('Messenger'); setFormKey((k) => k + 1)
+        router.push('/admin/orders'); router.refresh()
+      }
       else { setErr(r.error); notify('Order save hoy nai', { type: 'error', text: r.error }) }
     })
 
@@ -91,10 +103,15 @@ export function OrderForm({ products, resellers }: { products: Product[]; resell
         {num('delivery_charge', 'Delivery charge (customer theke)')}{num('courier_cost', '🔒 Courier cost (actual)')}
         {num('packaging_cost', '🔒 Packaging / other')}{num('discount', 'Discount')}{num('advance', 'Advance paid')}
         <label className="label">Status<select value={f.status} onChange={(e) => set('status', e.target.value)} className="input">{['Pending', 'Confirmed', 'Shipped', 'Delivered'].map((s) => <option key={s}>{s}</option>)}</select></label>
-        {src === 'Reseller' && <label className="label">Reseller<select value={f.reseller_id} onChange={(e) => set('reseller_id', Number(e.target.value))} className="input">{resellers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
+        {src === 'Reseller' && <label className="label">Reseller<select value={f.reseller_id} onChange={(e) => { const rid = Number(e.target.value); setF((x) => ({ ...x, reseller_id: rid, reseller_mode: (resellers.find((r) => r.id === rid)?.default_mode ?? 'commission') as ResellerMode })) }} className="input">{resellers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
+        {src === 'Reseller' && <label className="label">💰 Taka kivabe?<select value={f.reseller_mode} onChange={(e) => set('reseller_mode', e.target.value)} className="input">{RESELLER_MODES.map((m) => <option key={m.v} value={m.v}>{m.label}</option>)}</select><span className="font-normal text-xs text-neutral-500">{RESELLER_MODES.find((m) => m.v === f.reseller_mode)?.hint}</span></label>}
         <label className="label sm:col-span-2">Note<input value={f.note} onChange={(e) => set('note', e.target.value)} className="input" /></label>
-        <div className="sm:col-span-2 sm:max-w-56"><MediaField name="image_url" label="📷 Order photo" hint=" — customer je chobi pathiyeche / product er chobi (optional)" folder="orders" aspect="aspect-square" onChange={(u) => set('image_url', u)} /></div>
+        <div className="sm:col-span-2 sm:max-w-56"><MediaField key={formKey} name="image_url" label="📷 Order photo" hint=" — customer je chobi pathiyeche / product er chobi (optional)" folder="orders" aspect="aspect-square" onChange={(u) => set('image_url', u)} /></div>
         {err && <p className="rounded-lg bg-red-50 p-2.5 text-sm text-red-600 sm:col-span-2">{err}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0f1115] p-4 text-white sm:col-span-2">
+          <div><p className="text-xs uppercase tracking-wider text-white/60">Total COD</p><p className="text-xs text-white/60">Products {tk(calc.goods - f.discount)} + Delivery {tk(f.delivery_charge)}{f.advance ? ` − Advance ${tk(f.advance)}` : ''}</p></div>
+          <p className="text-2xl font-bold">{tk(calc.revenue - f.advance)}</p>
+        </div>
         <button disabled={pending || !lines.length} onClick={submit} className="btn bg-[#ff5a1f] text-white sm:col-span-2">{pending ? 'Saving…' : '✅ Submit Order'}</button>
       </div>
       <div className="card lg:sticky lg:top-6">
@@ -102,7 +119,8 @@ export function OrderForm({ products, resellers }: { products: Product[]; resell
         <Row l="Products" v={tk(calc.goods)} /><Row l="− Discount" v={tk(-f.discount)} /><Row l="+ Delivery charge" v={tk(f.delivery_charge)} />
         <Row l={<b>Customer pays</b>} v={<b>{tk(calc.revenue)}</b>} /><Row l="Courier will collect" v={tk(calc.revenue - f.advance)} />
         <Row l="− Buy cost" v={tk(-calc.cogs)} cls="text-orange-700" /><Row l="− Courier cost" v={tk(-f.courier_cost)} cls="text-orange-700" /><Row l="− Packaging" v={tk(-f.packaging_cost)} cls="text-orange-700" />
-        {src === 'Reseller' && <Row l="− Reseller commission" v={tk(-calc.rc)} cls="text-orange-700" />}
+        {src === 'Reseller' && f.reseller_mode === 'commission' && <Row l="− Reseller commission" v={tk(-calc.rc)} cls="text-orange-700" />}
+        {src === 'Reseller' && f.reseller_mode !== 'commission' && <Row l={<b>🤝 Reseller tomake dibe (due)</b>} v={<b className="text-blue-700">{tk(calc.pabo)}</b>} />}
         <Row l={<b>Profit</b>} v={<b className={calc.profit >= 0 ? 'text-green-600' : 'text-red-600'}>{tk(calc.profit)}</b>} />
       </div>
     </div>

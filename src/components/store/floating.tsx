@@ -28,7 +28,7 @@ export function Floating() {
 
   return (
     <>
-      <div className="fixed bottom-20 right-4 z-30 flex flex-col gap-3 md:bottom-6 md:right-6">
+      <div className="print:hidden fixed bottom-20 right-4 z-30 flex flex-col gap-3 md:bottom-6 md:right-6">
         <a href={wa} target="_blank" rel="noopener" aria-label="WhatsApp" className={`${btn} bg-[#25D366]`}>
           <span className="absolute inset-0 animate-ping rounded-full bg-[#25D366] opacity-20" />
           <BrandIcon src="/icons/whatsapp.svg" fallback={<Phone size={26} />} />
@@ -40,7 +40,7 @@ export function Floating() {
         </a>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 text-[11px] md:hidden">
+      <nav className="print:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 text-[11px] md:hidden">
         <Link href="/shop" className="flex flex-col items-center gap-0.5"><Store size={21} />Shop</Link>
         <Link href="/shop?wish=1" className="flex flex-col items-center gap-0.5"><Heart size={21} />Wishlist</Link>
         <Link href="/" className="flex flex-col items-center gap-0.5"><Home size={21} />Home</Link>

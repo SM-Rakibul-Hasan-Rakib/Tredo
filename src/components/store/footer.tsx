@@ -6,12 +6,12 @@ import { InstallApp } from '@/components/install-app'
 export function Footer({ cats }: { cats: Category[] }) {
   const name = process.env.NEXT_PUBLIC_SHOP_NAME ?? 'TREDO'
   const phone = process.env.NEXT_PUBLIC_PHONE ?? '01602-853899'
-  const address = process.env.NEXT_PUBLIC_ADDRESS ?? 'Dhaka, Bangladesh'
+  const address = process.env.NEXT_PUBLIC_ADDRESS ?? 'House 57 (4th floor), Steel Goli, North South Road, Bangshal, Dhaka-1000'
   const email = process.env.NEXT_PUBLIC_EMAIL
   const tel = '+88' + phone.replace(/\D/g, '').replace(/^88/, '')
   return (
     <>
-      <section className="mx-auto grid max-w-[1400px] grid-cols-2 gap-5 border-y border-line px-4 py-10 md:grid-cols-4 md:px-8">
+      <section className="print:hidden mx-auto grid max-w-[1400px] grid-cols-2 gap-5 border-y border-line px-4 py-10 md:grid-cols-4 md:px-8">
         {[['💵', 'Cash on Delivery', 'সারা বাংলাদেশে'], ['🚚', 'Fast Delivery', 'ঢাকায় ২৪ ঘণ্টা, বাইরে ২-৩ দিন'], ['🔁', 'Easy Exchange', '৭ দিনের মধ্যে সাইজ এক্সচেঞ্জ'], ['✅', 'Quality Checked', 'প্রতিটা পেয়ার চেক করে পাঠানো হয়']].map(([i, t, s]) => (
           <div key={t} className="flex items-center gap-3.5">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-soft text-xl">{i}</span>
@@ -19,7 +19,7 @@ export function Footer({ cats }: { cats: Category[] }) {
           </div>
         ))}
       </section>
-      <footer className="bg-neutral-50 px-4 pb-28 pt-14 md:px-8 md:pb-8">
+      <footer className="print:hidden bg-neutral-50 px-4 pb-28 pt-14 md:px-8 md:pb-8">
         <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-8 md:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
           <div className="col-span-2 text-sm text-neutral-600 md:col-span-1">
             <b className="mb-3 block text-2xl font-bold tracking-[.18em] text-ink">{name}</b>

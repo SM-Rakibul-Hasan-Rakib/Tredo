@@ -31,7 +31,7 @@ export function CheckoutForm() {
       })
       if (r.ok) {
         cart.clear()
-        router.push(`/order-success?id=${r.id}`)
+        router.push(`/order-success?id=${r.id}&t=${r.t}`)
       } else setErr(r.error)
     })
   }
@@ -60,6 +60,7 @@ export function CheckoutForm() {
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white">{i.image && <Image src={i.image} alt="" fill sizes="56px" className="object-cover" />}</div>
             <div className="flex-1"><p className="leading-snug">{i.name}</p><p className="text-neutral-500">Size {i.size} × {i.qty}</p></div>
             <b>{price(i.price * i.qty)}</b>
+            <button type="button" onClick={() => cart.setQty(i.productId, i.size, 0)} aria-label={`Remove ${i.name}`} className="grid h-8 w-8 place-items-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-sale">✕</button>
           </div>
         ))}
         <div className="mt-3 flex justify-between text-sm"><span>Subtotal</span><span>{price(cart.subtotal)}</span></div>

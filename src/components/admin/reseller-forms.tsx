@@ -4,7 +4,14 @@ import { askConfirm, notify } from './swal'
 import { tk } from '@/lib/format'
 import Link from 'next/link'
 import { addPayout, addReseller, updateReseller } from '@/app/actions/admin'
-import type { Reseller } from '@/lib/types'
+import { RESELLER_MODES, type Reseller } from '@/lib/types'
+import { useRouter } from 'next/navigation'
+
+const ModeSelect = ({ value }: { value?: string | null }) => (
+  <label className="label">💰 Default taka system <span className="font-normal text-neutral-500">(reseller nije order dile eta boshbe)</span>
+    <select name="default_mode" defaultValue={value ?? 'commission'} className="input">{RESELLER_MODES.map((m) => <option key={m.v} value={m.v}>{m.label}</option>)}</select>
+  </label>
+)
 
 export function AddResellerForm() {
   const [state, action, pending] = useActionState(addReseller, null)
@@ -15,6 +22,7 @@ export function AddResellerForm() {
       <label className="label">Name / Page name<input name="name" required className="input" /></label>
       <label className="label">Phone<input name="phone" className="input" /></label>
       <label className="label">Payment (bKash / Nagad)<input name="payment_info" className="input" /></label>
+      <ModeSelect />
       <label className="label">Login email<input name="email" type="email" required className="input" /></label>
       <label className="label">Password<input name="password" required minLength={6} className="input" /></label>
       {state?.error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-600">{state.error}</p>}
@@ -34,6 +42,7 @@ export function EditResellerForm({ r, email }: { r: Reseller; email: string }) {
       <label className="label">Name / Page name<input name="name" required defaultValue={r.name} className="input" /></label>
       <label className="label">Phone<input name="phone" defaultValue={r.phone ?? ''} className="input" /></label>
       <label className="label">Payment (bKash / Nagad)<input name="payment_info" defaultValue={r.payment_info ?? ''} className="input" /></label>
+      <ModeSelect value={r.default_mode} />
       {r.user_id && <>
         <label className="label">Login email<input name="email" type="email" defaultValue={email} className="input" /></label>
         <label className="label">New password <span className="font-normal text-neutral-500">(khali rakhle ager tai thakbe)</span><input name="password" minLength={6} className="input" autoComplete="new-password" /></label>
@@ -48,8 +57,21 @@ export function EditResellerForm({ r, email }: { r: Reseller; email: string }) {
   )
 }
 
-export function PayButton({ id, due }: { id: number; due: number }) {
+/**
+ * balance > 0 → reseller amake dibe  → "Taka pelam" button
+ * balance < 0 → ami reseller ke dibo → "Taka dilam" button
+ */
+export function PayButton({ id, balance }: { id: number; balance: number }) {
+  const router = useRouter()
   const [pending, start] = useTransition()
-  if (due <= 0) return <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">Settled</span>
-  return <button disabled={pending} onClick={async () => { if (await askConfirm({ title: `${tk(due)} paid mark korbe?`, text: 'Reseller ke ei taka deya hoyeche hishebe save hobe.', confirmText: 'Haan, paid', danger: false })) start(async () => { await addPayout(id, due); notify('Paid!', { text: `${tk(due)} payout save hoyeche` }) }) }} className="btn-dark px-3 py-1.5 text-xs">{pending ? '…' : 'Mark paid'}</button>
+  const amt = Math.round(Math.abs(balance))
+  if (amt < 1) return <span className="whitespace-nowrap rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">Settled ✓</span>
+  const incoming = balance > 0
+  const go = async () => {
+    const ok = await askConfirm(incoming
+      ? { title: `${tk(amt)} peyecho?`, text: 'Reseller tomake puro due taka diyeche hishebe save hobe.', confirmText: 'Haan, peyechi', danger: false }
+      : { title: `${tk(amt)} diyecho?`, text: 'Reseller ke puro commission deya hoyeche hishebe save hobe.', confirmText: 'Haan, diyechi', danger: false })
+    if (ok) start(async () => { await addPayout(id, amt, incoming ? 'Full due received' : 'Commission paid', incoming ? 'in' : 'out'); notify(incoming ? 'Taka received!' : 'Paid!', { text: tk(amt) }); router.refresh() })
+  }
+  return <button disabled={pending} onClick={go} className={`btn px-3 py-1.5 text-xs text-white ${incoming ? 'bg-blue-600' : 'bg-ink'}`}>{pending ? '…' : incoming ? 'Taka pelam' : 'Taka dilam'}</button>
 }

@@ -53,7 +53,7 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
           </button>
           {/* phone: floating at bottom-left */}
           {!installed && (
-            <button onClick={click} className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-2 rounded-full bg-[#ff5a1f] px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg lg:hidden">
+            <button onClick={click} className="print:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-2 rounded-full bg-[#ff5a1f] px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg lg:hidden">
               <Download size={17} /> Download App
             </button>
           )}
@@ -67,10 +67,11 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-ink" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between"><b className="text-lg">App install korun</b><button onClick={() => setHelp(false)}><X size={18} /></button></div>
             {device === 'ios' && (
-              <ol className="list-decimal space-y-2 pl-5 text-sm">
-                <li><b>Safari</b> te ei page kholun (Chrome e hobe na)</li>
-                <li>Niche <b>Share</b> button chapun (⬆️ square)</li>
-                <li><b>Add to Home Screen</b> → <b>Add</b></li>
+              <ol className="space-y-3 text-sm">
+                <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">1</span><span><b>Safari</b> te ei page kholun. (iOS 16.4+ hole Chrome eo hoy)</span></li>
+                <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">2</span><span>Screen er <b>niche majhkhane Share</b> button chapun — <span className="inline-grid h-6 w-6 place-items-center rounded border border-neutral-300 align-middle">⬆︎</span> (Chrome e upore dan pashe)</span></li>
+                <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">3</span><span>List ektu niche scroll kore <b>“Add to Home Screen”</b> <span className="inline-grid h-6 w-6 place-items-center rounded border border-neutral-300 align-middle">＋</span> chapun</span></li>
+                <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">4</span><span>Upore dan pashe <b>Add</b> → Home screen e app icon chole ashbe ✅</span></li>
               </ol>
             )}
             {device === 'android' && (

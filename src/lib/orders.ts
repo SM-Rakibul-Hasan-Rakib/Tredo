@@ -2,7 +2,7 @@ import 'server-only'
 import { updateTag } from 'next/cache'
 import { db } from './supabase/admin'
 import { DELIVERY, type Zone } from './format'
-import type { OrderSource, OrderStatus } from './types'
+import type { OrderSource, OrderStatus, ResellerMode } from './types'
 
 export type NewOrder = {
   source: OrderSource
@@ -18,6 +18,7 @@ export type NewOrder = {
   discount?: number
   advance?: number
   reseller_id?: number | null
+  reseller_mode?: ResellerMode
   note?: string
   image_url?: string | null
   items: { productId: number; size: string; qty: number; unitPrice?: number }[]
@@ -54,6 +55,16 @@ export async function createOrder(o: NewOrder, opts: { allowCustomPrice?: boolea
     }
   })
 
+  // reseller order: kon system e taka hishab (na dile reseller er default)
+  let resellerMode: ResellerMode | undefined
+  if (o.reseller_id) {
+    resellerMode = o.reseller_mode
+    if (!resellerMode) {
+      const { data: r } = await supa.from('resellers').select('default_mode').eq('id', o.reseller_id).maybeSingle()
+      resellerMode = (r?.default_mode as ResellerMode | undefined) ?? 'commission'
+    }
+  }
+
   const d = DELIVERY[o.zone] ?? DELIVERY['Inside Dhaka']
   const { data: order, error: e2 } = await supa
     .from('orders')
@@ -73,6 +84,7 @@ export async function createOrder(o: NewOrder, opts: { allowCustomPrice?: boolea
       reseller_id: o.reseller_id ?? null,
       note: o.note || null,
       ...(o.image_url ? { image_url: o.image_url } : {}),
+      ...(resellerMode ? { reseller_mode: resellerMode } : {}),
     })
     .select('id')
     .single()

@@ -1,7 +1,7 @@
 import 'server-only'
 import { db } from './supabase/admin'
 import { listOrders, listPayouts } from './admin-data'
-import { counts, orderMoney } from './profit'
+import { counts, orderMoney, resellerLedger } from './profit'
 
 /** Products for resellers — NO buy price */
 export async function resellerCatalog() {
@@ -11,15 +11,16 @@ export async function resellerCatalog() {
 
 export async function resellerSummary(resellerId: number) {
   const [orders, payouts, r] = await Promise.all([listOrders({ resellerId }), listPayouts(resellerId), db().from('resellers').select('*').eq('id', resellerId).single()])
-  const earned = orders.filter((o) => o.status === 'Delivered').reduce((a, o) => a + orderMoney(o).resellerCommission, 0)
+  const L = resellerLedger(orders, payouts)
+  const earned = L.earned
   const pending = orders.filter((o) => ['Pending', 'Confirmed', 'Shipped'].includes(o.status)).reduce((a, o) => a + orderMoney(o).resellerCommission, 0)
-  const paid = payouts.reduce((a, p) => a + Number(p.amount), 0)
+  const paid = L.paidOut
   const sales = orders.filter(counts).reduce((a, o) => a + orderMoney(o).goods, 0)
   // strip hidden numbers before sending to the page
   const safe = orders.map((o) => ({
     id: o.id, created_at: o.created_at, status: o.status, customer_name: o.customer_name, phone: o.phone,
     items: o.order_items.map((i) => ({ id: i.id, name: i.product_name, size: i.size, qty: i.qty, img: i.product?.images?.[0] ?? null })),
-    cod: orderMoney(o).cod, commission: orderMoney(o).resellerCommission,
+    cod: orderMoney(o).cod, goods: orderMoney(o).goods, pairs: orderMoney(o).pairs, commission: orderMoney(o).resellerCommission, owe: orderMoney(o).receivable,
   }))
-  return { reseller: r.data, orders: safe, earned, pending, paid, due: earned - paid, sales, payouts }
+  return { reseller: r.data, orders: safe, earned, pending, paid, due: earned - paid, sales, payouts, balance: L.balance, owe: L.pabo, received: L.received }
 }

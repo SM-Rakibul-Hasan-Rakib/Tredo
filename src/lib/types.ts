@@ -5,6 +5,16 @@ export const SOURCES: OrderSource[] = ['Messenger', 'WhatsApp', 'Website', 'Rese
 export const EXPENSE_CATS = ['Facebook Ads', 'Boost Post', 'Influencer', 'Packaging', 'Photoshoot', 'Rent / Office', 'Salary', 'Return loss', 'Hidden / Misc']
 export const MARKETING_CATS = ['Facebook Ads', 'Boost Post', 'Influencer']
 
+/** Reseller order e taka kivabe hishab hobe */
+export type ResellerMode = 'commission' | 'reseller_price' | 'reseller_price_delivery' | 'full_cod'
+export const RESELLER_MODES: { v: ResellerMode; label: string; hint: string }[] = [
+  { v: 'commission', label: 'Commission (COD ami pai)', hint: 'Courier er COD tumi pao, reseller ke commission dao' },
+  { v: 'reseller_price', label: 'Reseller price dibe', hint: 'Reseller tomake reseller price × qty dibe' },
+  { v: 'reseller_price_delivery', label: 'Reseller price + delivery dibe', hint: 'Reseller price × qty + delivery charge dibe' },
+  { v: 'full_cod', label: 'Puro COD dibe', hint: 'Reseller customer theke puro taka tule tomake dibe' },
+]
+export const modeLabel = (m?: string | null) => RESELLER_MODES.find((x) => x.v === m)?.label ?? 'Commission'
+
 export type Category = { id: number; name: string; slug: string; sort_order: number; image_url: string | null; is_active: boolean }
 
 /** Public product — safe to send to the browser (NO buy_price) */
@@ -56,15 +66,17 @@ export type Order = {
   discount: number
   advance: number
   reseller_id: number | null
+  reseller_mode?: ResellerMode | null
   note: string | null
   /** order er photo (admin upload kore) */
   image_url?: string | null
   order_items: OrderItem[]
 }
 
-export type Reseller = { id: number; user_id: string | null; name: string; phone: string | null; payment_info: string | null }
+export type Reseller = { id: number; user_id: string | null; name: string; phone: string | null; payment_info: string | null; created_at?: string; default_mode?: ResellerMode | null }
 export type Expense = { id: number; date: string; category: string; amount: number; note: string | null }
-export type Payout = { id: number; reseller_id: number; amount: number; note: string | null; created_at: string }
+/** direction: out = ami reseller ke dilam, in = reseller amake dilo */
+export type Payout = { id: number; reseller_id: number; amount: number; note: string | null; created_at: string; direction?: 'in' | 'out' | null }
 
 export type Banner = {
   id: number

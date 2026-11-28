@@ -5,7 +5,9 @@ import { db } from '@/lib/supabase/admin'
 import { createOrder, type NewOrder } from '@/lib/orders'
 import { counts } from '@/lib/profit'
 import { slugify } from '@/lib/format'
-import { SOURCES, type OrderStatus } from '@/lib/types'
+import { RESELLER_MODES, SOURCES, type OrderStatus } from '@/lib/types'
+
+const validMode = (v: unknown) => RESELLER_MODES.some((m) => m.v === v) ? (v as string) : undefined
 
 /* ---------- ORDERS ---------- */
 export async function updateStatus(id: number, status: OrderStatus) {
@@ -36,6 +38,7 @@ export async function saveOrderMeta(id: number, fd: FormData) {
     ...(phone.length >= 11 ? { phone } : {}),
     ...(t('zone') ? { zone: t('zone') } : {}),
     ...(source ? { source, reseller_id: resellerId } : {}),
+    ...(resellerId && validMode(t('reseller_mode')) ? { reseller_mode: validMode(t('reseller_mode')) } : {}),
     courier_name: t('courier_name') || null,
     tracking_code: t('tracking_code') || null,
     courier_cost: n('courier_cost'), packaging_cost: n('packaging_cost'), delivery_charge: n('delivery_charge'),
@@ -216,7 +219,7 @@ export async function addReseller(_: unknown, fd: FormData) {
   if (password.length < 6) return { error: 'Password min 6 characters' }
   const { data: u, error } = await supa.auth.admin.createUser({ email, password, email_confirm: true })
   if (error) return { error: error.message }
-  const { data: r } = await supa.from('resellers').insert({ user_id: u.user.id, name: String(fd.get('name')), phone: String(fd.get('phone') || '') || null, payment_info: String(fd.get('payment_info') || '') || null }).select('id').single()
+  const { data: r } = await supa.from('resellers').insert({ user_id: u.user.id, name: String(fd.get('name')), phone: String(fd.get('phone') || '') || null, payment_info: String(fd.get('payment_info') || '') || null, ...(validMode(fd.get('default_mode')) ? { default_mode: validMode(fd.get('default_mode')) } : {}) }).select('id').single()
   await supa.from('profiles').insert({ id: u.user.id, role: 'reseller', reseller_id: r!.id })
   revalidatePath('/admin/resellers')
   return { ok: `Reseller ready! Login: ${email}` }
@@ -236,7 +239,7 @@ export async function updateReseller(_: unknown, fd: FormData) {
     const { error } = await supa.auth.admin.updateUserById(r.user_id, { ...(email ? { email, email_confirm: true } : {}), ...(password ? { password } : {}) })
     if (error) return { error: error.message }
   }
-  await supa.from('resellers').update({ name, phone: String(fd.get('phone') || '') || null, payment_info: String(fd.get('payment_info') || '') || null }).eq('id', id)
+  await supa.from('resellers').update({ name, phone: String(fd.get('phone') || '') || null, payment_info: String(fd.get('payment_info') || '') || null, ...(validMode(fd.get('default_mode')) ? { default_mode: validMode(fd.get('default_mode')) } : {}) }).eq('id', id)
   revalidatePath('/admin', 'layout')
   return { ok: 'Saved ✓' }
 }
@@ -260,8 +263,17 @@ export async function deletePayout(id: number) {
   revalidatePath('/admin', 'layout')
 }
 
-export async function addPayout(resellerId: number, amount: number) {
+/** direction: 'out' = ami reseller ke dilam, 'in' = reseller amake dilo */
+export async function addPayout(resellerId: number, amount: number, note?: string, direction: 'in' | 'out' = 'out') {
   await requireAdmin()
-  if (amount > 0) await db().from('reseller_payouts').insert({ reseller_id: resellerId, amount })
-  revalidatePath('/admin/resellers')
+  if (amount > 0) await db().from('reseller_payouts').insert({ reseller_id: resellerId, amount, note: note?.trim() || null, ...(direction === 'in' ? { direction: 'in' } : {}) })
+  revalidatePath('/admin', 'layout')
+}
+
+/** Payout form: custom amount + note (bKash TrxID etc.) */
+export async function addPayoutForm(resellerId: number, fd: FormData) {
+  const amount = Number(fd.get('amount') || 0)
+  if (amount <= 0) return { ok: false, error: 'Amount dao' }
+  await addPayout(resellerId, amount, String(fd.get('note') || ''), fd.get('direction') === 'in' ? 'in' : 'out')
+  return { ok: true }
 }

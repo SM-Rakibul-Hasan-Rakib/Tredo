@@ -20,7 +20,7 @@ export function SideNav({ kind }: { kind: 'admin' | 'reseller' }) {
   const groups = kind === 'admin' ? ADMIN : RESELLER
   const active = (h: string) => (h === '/admin' || h === '/reseller' ? path === h : path === h || (path.startsWith(h + '/') && !path.startsWith(h + '/new')))
   return (
-    <aside className="no-scrollbar sticky top-0 z-20 flex gap-1 overflow-x-auto bg-[#0f1115] p-2 text-neutral-300 lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible lg:p-3">
+    <aside className="print:hidden no-scrollbar sticky top-0 z-20 flex gap-1 overflow-x-auto bg-[#0f1115] p-2 text-neutral-300 lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible lg:p-3">
       <Link href="/" className="hidden px-2.5 pb-4 pt-1 text-lg font-bold tracking-[.14em] text-white lg:block">TREDO <span className="text-[11px] font-normal tracking-normal text-neutral-500">{kind}</span></Link>
       {groups.map(([g, links]) => (
         <div key={g} className="contents lg:block">

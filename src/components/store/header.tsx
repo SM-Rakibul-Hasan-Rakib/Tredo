@@ -18,10 +18,10 @@ export function Header({ cats }: { cats: Category[] }) {
   }
   return (
     <>
-      <div className="bg-ink px-3 py-2 text-center text-[11.5px] text-white sm:text-[12.5px]">
+      <div className="print:hidden bg-ink px-3 py-2 text-center text-[11.5px] text-white sm:text-[12.5px]">
         🚚 সারা বাংলাদেশে <b className="font-semibold text-yellow-300">ক্যাশ অন ডেলিভারি</b><span className="hidden sm:inline"> • ঢাকায় ২৪ ঘণ্টায় ডেলিভারি • ৭ দিনে এক্সচেঞ্জ</span>
       </div>
-      <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+      <header className="print:hidden sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto grid max-w-[1400px] grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-3.5 lg:grid-cols-[1fr_auto_1fr] md:px-8">
           <nav className="hidden items-center gap-6 text-[14.5px] font-medium lg:flex xl:gap-7">
             <Link href="/shop?sort=new" className="hover:text-brand">New Arrivals</Link>

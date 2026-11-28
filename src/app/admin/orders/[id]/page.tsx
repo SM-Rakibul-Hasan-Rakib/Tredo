@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth'
 import { getOrder, listProducts, listResellers } from '@/lib/admin-data'
 import { orderMoney } from '@/lib/profit'
 import { DELIVERY, orderNo, tk } from '@/lib/format'
-import { SOURCES } from '@/lib/types'
+import { RESELLER_MODES, SOURCES } from '@/lib/types'
 import { deleteOrder, saveOrderMeta } from '@/app/actions/admin'
 import { PageHead, Row, SourceBadge, Thumb, itemImg } from '@/components/admin/ui'
 import { StatusSelect } from '@/components/admin/status-select'
@@ -28,6 +28,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     <>
       <PageHead title={`Order ${orderNo(o.id)}`} sub={new Date(o.created_at).toLocaleString('en-GB')}>
         <Link href="/admin/orders" className="btn-light">← Back</Link>
+        <Link href={`/admin/orders/${o.id}/memo`} className="btn bg-[#0f1115] text-white">🧾 Cash Memo</Link>
         <StatusSelect id={o.id} value={o.status} />
         <DeleteButton
           action={deleteOrder.bind(null, o.id)}
@@ -63,6 +64,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <label className="label sm:col-span-2">Reseller <span className="font-normal text-neutral-500">(shudhu source = Reseller hole kaj kore)</span>
               <select name="reseller_id" defaultValue={o.reseller_id ?? ''} className="input"><option value="">— none —</option>{resellers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
             </label>
+            <label className="label sm:col-span-2">💰 Reseller theke taka kivabe?
+              <select name="reseller_mode" defaultValue={o.reseller_mode ?? 'commission'} className="input">{RESELLER_MODES.map((x) => <option key={x.v} value={x.v}>{x.label} — {x.hint}</option>)}</select>
+            </label>
             {f('courier_name', 'Courier', 'text')}{f('tracking_code', 'Tracking / Consignment ID', 'text')}
             {f('delivery_charge', 'Delivery charge (customer)')}{f('courier_cost', '🔒 Courier cost (actual)')}
             {f('packaging_cost', '🔒 Packaging / other')}{f('discount', 'Discount')}{f('advance', 'Advance received')}
@@ -76,7 +80,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <Row l="Products" v={tk(m.goods)} /><Row l="− Discount" v={tk(-o.discount)} /><Row l="+ Delivery charge" v={tk(o.delivery_charge)} />
           <Row l={<b>Customer pays</b>} v={<b>{tk(m.revenue)}</b>} /><Row l="Courier collects (COD)" v={tk(m.cod)} />
           <Row l="− Buy cost" v={tk(-m.cogs)} cls="text-orange-700" /><Row l="− Courier cost" v={tk(-o.courier_cost)} cls="text-orange-700" />
-          <Row l="− Packaging" v={tk(-o.packaging_cost)} cls="text-orange-700" />{o.reseller_id && <Row l="− Reseller commission" v={tk(-m.resellerCommission)} cls="text-orange-700" />}
+          <Row l="− Packaging" v={tk(-o.packaging_cost)} cls="text-orange-700" />{o.reseller_id && m.resellerCommission > 0 && <Row l="− Reseller commission" v={tk(-m.resellerCommission)} cls="text-orange-700" />}
+          {m.receivable > 0 && <Row l={<b>🤝 Reseller tomake dibe</b>} v={<b className="text-blue-700">{tk(m.receivable)}</b>} />}
           <Row l={<b>Order profit</b>} v={<b className={m.profit >= 0 ? 'text-green-600' : 'text-red-600'}>{tk(m.profit)}</b>} />
         </div>
       </div>

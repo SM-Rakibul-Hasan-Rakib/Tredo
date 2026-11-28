@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ShoppingBag, X } from 'lucide-react'
+import { ShoppingBag, Trash2, X } from 'lucide-react'
 import { price } from '@/lib/format'
 import { useCart } from './cart'
 
@@ -36,7 +36,10 @@ export function CartDrawer() {
                       <button onClick={() => c.setQty(i.productId, i.size, i.qty + 1)} className="h-6 w-6 rounded-full border border-neutral-300">+</button>
                     </div>
                   </div>
-                  <b className="font-semibold text-brand">{price(i.price * i.qty)}</b>
+                  <div className="flex flex-col items-end gap-2">
+                    <b className="font-semibold text-brand">{price(i.price * i.qty)}</b>
+                    <button onClick={() => c.setQty(i.productId, i.size, 0)} aria-label={`Remove ${i.name}`} title="Remove" className="grid h-9 w-9 place-items-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-sale"><Trash2 size={17} /></button>
+                  </div>
                 </div>
               ))}
             </div>
