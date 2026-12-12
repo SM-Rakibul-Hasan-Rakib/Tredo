@@ -9,9 +9,15 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // Vercel er image optimizer free plan e mashe 5000 tar beshi photo banay na (tarpor photo "?" hoye jay).
+    // Tai nijer loader: photo choto WebP kore free CDN theke ashe → limit nai, 3G te o fast.
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    qualities: [60, 70, 75],
+    deviceSizes: [640, 828, 1080, 1440, 1920],
+    imageSizes: [64, 96, 128, 256, 384],
     // product photos come from Supabase Storage
     remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' }],
-    formats: ['image/avif', 'image/webp'],
   },
   async headers() {
     const base = [

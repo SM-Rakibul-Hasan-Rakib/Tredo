@@ -3,7 +3,7 @@ import { Outfit, Hind_Siliguri } from 'next/font/google'
 import './globals.css'
 
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit', display: 'swap' })
-const bangla = Hind_Siliguri({ subsets: ['bengali'], weight: ['400', '500', '600'], variable: '--font-bangla', display: 'swap' })
+const bangla = Hind_Siliguri({ subsets: ['bengali'], weight: ['400', '500', '600'], variable: '--font-bangla', display: 'swap', preload: false }) // Bangla font shudhu dorkar holei download
 
 export const metadata: Metadata = {
   title: { default: `${process.env.NEXT_PUBLIC_SHOP_NAME ?? 'TREDO'} — Premium Sneakers in Bangladesh`, template: `%s | ${process.env.NEXT_PUBLIC_SHOP_NAME ?? 'TREDO'}` },

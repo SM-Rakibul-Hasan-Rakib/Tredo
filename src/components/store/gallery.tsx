@@ -13,7 +13,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
         <div className="grid grid-cols-5 gap-2">
           {images.map((src, k) => (
             <button key={src} onClick={() => setI(k)} className={`relative aspect-square overflow-hidden rounded-xl border-2 bg-soft ${k === i ? 'border-ink' : 'border-transparent'}`}>
-              <ProductImage src={src} alt="" sizes="120px" />
+              <ProductImage src={src} alt="" sizes="96px" />
             </button>
           ))}
         </div>
