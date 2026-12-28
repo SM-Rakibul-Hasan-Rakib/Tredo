@@ -1,4 +1,5 @@
 import { orderMoney } from './profit'
+import { photos } from './photos'
 import { orderNo, shortDate, tk } from './format'
 import type { Order } from './types'
 
@@ -12,6 +13,7 @@ export function orderText(o: Order) {
     `Address: ${o.address || '-'}`,
     `Area: ${o.zone}`,
     ...o.order_items.map((i) => `Product: ${i.product_name} | Size ${i.size} x ${i.qty}`),
+    ...photos(o.image_url).map((u) => `Photo: ${u}`),
     `*COD: ${tk(m.cod)}*`,
     ...(o.note ? [`Note: ${o.note}`] : []),
   ].join('\n')

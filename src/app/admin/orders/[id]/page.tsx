@@ -10,7 +10,8 @@ import { PageHead, Row, SourceBadge, Thumb, itemImg } from '@/components/admin/u
 import { StatusSelect } from '@/components/admin/status-select'
 import { DeleteButton } from '@/components/admin/delete-button'
 import { OrderItemsEditor } from '@/components/admin/order-items-editor'
-import { MediaField } from '@/components/admin/media-field'
+import { PhotosField } from '@/components/admin/photos-field'
+import { photos } from '@/lib/photos'
 import { ActionForm } from '@/components/admin/action-form'
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -40,9 +41,13 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-col gap-4">
           <div className="card">
-            {o.image_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <a href={o.image_url} target="_blank" rel="noreferrer" className="float-right ml-3"><img src={o.image_url} alt="Order photo" className="h-28 w-28 rounded-xl border border-line object-cover" /></a>
+            {photos(o.image_url).length > 0 && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                {photos(o.image_url).map((u) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Order photo" className="h-28 w-28 rounded-xl border border-line object-cover" /></a>
+                ))}
+              </div>
             )}
             <div className="mb-1 flex items-center gap-2"><b className="text-lg">{o.customer_name}</b><SourceBadge s={o.source} /></div>
             <p className="text-sm">📞 <a href={`tel:${o.phone}`} className="underline">{o.phone}</a> • {o.zone}</p>
@@ -71,7 +76,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             {f('delivery_charge', 'Delivery charge (customer)')}{f('courier_cost', '🔒 Courier cost (actual)')}
             {f('packaging_cost', '🔒 Packaging / other')}{f('discount', 'Discount')}{f('advance', 'Advance received')}
             <label className="label sm:col-span-2">Note<input name="note" defaultValue={o.note ?? ''} className="input" /></label>
-            <div className="sm:col-span-2 sm:max-w-56"><MediaField name="image_url" label="📷 Order photo" hint=" — upload/bodlao, tarpor Save changes" value={o.image_url} folder="orders" aspect="aspect-square" /></div>
+            <div className="sm:col-span-2"><PhotosField name="image_url" value={o.image_url} /></div>
             <button className="btn bg-[#ff5a1f] text-white sm:col-span-2">💾 Save changes</button>
           </ActionForm>
         </div>

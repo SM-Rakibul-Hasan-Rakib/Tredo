@@ -8,6 +8,6 @@ export const slugify = (s: string) =>
   s.toLowerCase().replace(/['"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Math.random().toString(36).slice(2, 6)
 export const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
 // charge = customer pays · courier = what YOU pay the courier (hidden, editable per order)
-export const DELIVERY = { 'Inside Dhaka': { charge: 80, courier: 70 }, 'Outside Dhaka': { charge: 150, courier: 130 } } as const
+export const DELIVERY = { 'Inside Dhaka': { charge: 90, courier: 70 }, 'Outside Dhaka': { charge: 150, courier: 130 } } as const
 export type Zone = keyof typeof DELIVERY
 export const lastDays = (n: number) => [...Array(n)].map((_, i) => new Date(Date.now() - (n - 1 - i) * 864e5).toISOString().slice(0, 10))

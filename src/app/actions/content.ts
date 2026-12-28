@@ -1,6 +1,6 @@
 'use server'
 import { revalidatePath, updateTag } from 'next/cache'
-import { requireAdmin } from '@/lib/auth'
+import { getMe, requireAdmin } from '@/lib/auth'
 import { db } from '@/lib/supabase/admin'
 
 const BUCKET = 'products'
@@ -13,7 +13,8 @@ const refresh = () => {
 
 /** Gives the browser a one-time URL to upload a big file (photo/video) straight to Supabase Storage. */
 export async function getUploadTarget(folder: 'banners' | 'categories' | 'videos' | 'orders', ext: string) {
-  await requireAdmin()
+  // order photo reseller-o dite pare, baki sob shudhu admin
+  if (folder !== 'orders' || !(await getMe())) await requireAdmin()
   const safe = ext.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 5) || 'bin'
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safe}`
   const { data, error } = await db().storage.from(BUCKET).createSignedUploadUrl(path)

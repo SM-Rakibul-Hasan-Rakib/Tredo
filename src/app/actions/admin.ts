@@ -215,12 +215,23 @@ export async function deleteExpense(id: number) {
 export async function addReseller(_: unknown, fd: FormData) {
   await requireAdmin()
   const supa = db()
-  const email = String(fd.get('email')), password = String(fd.get('password'))
+  const email = String(fd.get('email')).trim().toLowerCase(), password = String(fd.get('password'))
   if (password.length < 6) return { error: 'Password min 6 characters' }
   const { data: u, error } = await supa.auth.admin.createUser({ email, password, email_confirm: true })
   if (error) return { error: error.message }
-  const { data: r } = await supa.from('resellers').insert({ user_id: u.user.id, name: String(fd.get('name')), phone: String(fd.get('phone') || '') || null, payment_info: String(fd.get('payment_info') || '') || null, ...(validMode(fd.get('default_mode')) ? { default_mode: validMode(fd.get('default_mode')) } : {}) }).select('id').single()
-  await supa.from('profiles').insert({ id: u.user.id, role: 'reseller', reseller_id: r!.id })
+
+  const { data: r, error: e2 } = await supa.from('resellers').insert({ user_id: u.user.id, name: String(fd.get('name')), phone: String(fd.get('phone') || '') || null, payment_info: String(fd.get('payment_info') || '') || null, ...(validMode(fd.get('default_mode')) ? { default_mode: validMode(fd.get('default_mode')) } : {}) }).select('id').single()
+  if (e2) {
+    await supa.auth.admin.deleteUser(u.user.id) // ordhek toiri login muche dao
+    return { error: 'Reseller save hoy nai: ' + e2.message }
+  }
+
+  const { error: e3 } = await supa.from('profiles').insert({ id: u.user.id, role: 'reseller', reseller_id: r.id })
+  if (e3) {
+    await supa.from('resellers').delete().eq('id', r.id)
+    await supa.auth.admin.deleteUser(u.user.id)
+    return { error: 'Profile save hoy nai: ' + e3.message }
+  }
   revalidatePath('/admin/resellers')
   return { ok: `Reseller ready! Login: ${email}` }
 }

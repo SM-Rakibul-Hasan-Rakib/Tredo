@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { photos } from '@/lib/photos'
 import { notFound } from 'next/navigation'
 import { Pencil, Phone } from 'lucide-react'
 import { requireAdmin } from '@/lib/auth'
@@ -204,7 +205,7 @@ export default async function ResellerDetail({ params, searchParams }: { params:
                 <td className="td font-semibold"><Link href={`/admin/orders/${o.id}`} className="hover:text-[#ff5a1f]">{orderNo(o.id)}</Link></td>
                 <td className="td whitespace-nowrap text-neutral-500">{shortDate(o.created_at)}</td>
                 <td className="td">{o.customer_name}<div className="text-xs text-neutral-500">{o.phone}</div></td>
-                <td className="td text-xs"><div className="grid gap-1.5">{o.order_items.map((i) => <div key={i.id} className="flex items-center gap-2"><Thumb src={o.image_url || itemImg(i)} size={34} /><span>{i.product_name} ({i.size}×{i.qty})</span></div>)}</div></td>
+                <td className="td text-xs"><div className="grid gap-1.5">{o.order_items.map((i) => <div key={i.id} className="flex items-center gap-2"><Thumb src={photos(o.image_url)[0] || itemImg(i)} size={34} /><span>{i.product_name} ({i.size}×{i.qty})</span></div>)}</div></td>
                 <td className="td text-xs text-neutral-600">{modeLabel(mode)}</td>
                 <td className="td text-right">{tk(mm.cod)}</td>
                 <td className="td whitespace-nowrap text-right font-semibold">{!counts(o) ? '—' : mode === 'commission' ? <span className="text-red-600">dibo {tk(mm.resellerCommission)}</span> : <span className="text-blue-700">pabo {tk(mm.receivable)}</span>}</td>

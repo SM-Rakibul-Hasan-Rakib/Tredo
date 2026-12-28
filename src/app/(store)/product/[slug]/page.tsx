@@ -43,7 +43,7 @@ async function Product({ params }: Props) {
           </div>
           <AddToCart p={p} />
           <div className="divide-y divide-line border-y border-line text-sm">
-            <details open className="py-3"><summary className="cursor-pointer font-semibold">Delivery & Payment</summary><p className="mt-2 leading-relaxed text-neutral-600">ঢাকার ভিতরে ৭০৳ (২৪ ঘণ্টা) • ঢাকার বাইরে ১৩০৳ (২-৩ দিন)। প্রোডাক্ট হাতে পেয়ে টাকা পরিশোধ করুন।</p></details>
+            <details open className="py-3"><summary className="cursor-pointer font-semibold">Delivery & Payment</summary><p className="mt-2 leading-relaxed text-neutral-600">ঢাকার ভিতরে ৯০৳ (২৪ ঘণ্টা) • ঢাকার বাইরে ১৫০৳ (২-৩ দিন)। প্রোডাক্ট হাতে পেয়ে টাকা পরিশোধ করুন।</p></details>
             <details className="py-3"><summary className="cursor-pointer font-semibold">Exchange Policy</summary><p className="mt-2 text-neutral-600">সাইজ না মিললে ৭ দিনের মধ্যে এক্সচেঞ্জ। প্রোডাক্ট অব্যবহৃত ও বক্সসহ থাকতে হবে।</p></details>
             <details className="py-3"><summary className="cursor-pointer font-semibold">Size Guide</summary><p className="mt-2 text-neutral-600">EU 40 ≈ US 7 • 41 ≈ 8 • 42 ≈ 8.5 • 43 ≈ 9.5 • 44 ≈ 10 • 45 ≈ 11</p></details>
             {p.description && <details className="py-3"><summary className="cursor-pointer font-semibold">Description</summary><p className="mt-2 whitespace-pre-line text-neutral-600">{p.description}</p></details>}
