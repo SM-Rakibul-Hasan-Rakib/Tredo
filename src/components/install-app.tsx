@@ -12,7 +12,11 @@ type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome:
  */
 export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' }) {
   const [evt, setEvt] = useState<BIP | null>(null)
-  const [device, setDevice] = useState<'ios' | 'android' | 'desktop'>('desktop')
+  const [browser, setBrowser] = useState({
+    device: 'desktop' as 'ios' | 'android' | 'desktop',
+    isFacebook: false,
+    chromeIntent: '',
+  })
   const [installed, setInstalled] = useState(false)
   const [help, setHelp] = useState(false)
 
@@ -23,9 +27,17 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
     window.addEventListener('appinstalled', done)
     const ua = navigator.userAgent
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDevice(/iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : 'desktop')
+    setBrowser({
+      device: /iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : 'desktop',
+      isFacebook: /FBAN|FBAV|FB_IAB/i.test(ua),
+      chromeIntent: `intent://${window.location.host}/#Intent;scheme=${window.location.protocol.slice(0, -1)};package=com.android.chrome;end`,
+    })
     setInstalled(window.matchMedia('(display-mode: standalone)').matches)
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+        console.error('Service worker registration failed:', error)
+      })
+    }
     return () => { window.removeEventListener('beforeinstallprompt', on); window.removeEventListener('appinstalled', done) }
   }, [])
 
@@ -66,7 +78,7 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
         <div className="fixed inset-0 z-[60] grid place-items-end bg-black/50 p-4 sm:place-items-center" onClick={() => setHelp(false)}>
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-ink" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between"><b className="text-lg">App install korun</b><button onClick={() => setHelp(false)}><X size={18} /></button></div>
-            {device === 'ios' && (
+            {browser.device === 'ios' && (
               <ol className="space-y-3 text-sm">
                 <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">1</span><span><b>Safari</b> te ei page kholun. (iOS 16.4+ hole Chrome eo hoy)</span></li>
                 <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">2</span><span>Screen er <b>niche majhkhane Share</b> button chapun — <span className="inline-grid h-6 w-6 place-items-center rounded border border-neutral-300 align-middle">⬆︎</span> (Chrome e upore dan pashe)</span></li>
@@ -74,14 +86,23 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
                 <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">4</span><span>Upore dan pashe <b>Add</b> → Home screen e app icon chole ashbe ✅</span></li>
               </ol>
             )}
-            {device === 'android' && (
-              <ol className="list-decimal space-y-2 pl-5 text-sm">
-                <li><b>Chrome</b> e ei page kholun</li>
-                <li>Upore dan pashe <b>⋮</b> menu chapun</li>
-                <li><b>Install app</b> ba <b>Add to Home screen</b> → <b>Install</b></li>
-              </ol>
+            {browser.device === 'android' && (
+              <>
+                {browser.isFacebook && (
+                  <div className="mb-3 rounded-xl bg-neutral-100 p-3 text-sm">
+                    <p className="mb-3">Facebook-er vitore app install hobe na. Chrome-e khule install korun.</p>
+                    <a href={browser.chromeIntent} onClick={() => setHelp(false)} className="mb-2 inline-flex w-full justify-center rounded-full bg-ink px-4 py-2.5 font-semibold text-white">Chrome-e khulun</a>
+                    <p className="text-xs text-neutral-500">Button kaj na korle Facebook-er ⋮ menu → <b>Open in external browser</b> ba <b>Open in Chrome</b> chapun.</p>
+                  </div>
+                )}
+                <ol className="list-decimal space-y-2 pl-5 text-sm">
+                  <li><b>Chrome</b> e ei page khulun</li>
+                  <li>Upore dan pashe <b>⋮</b> menu chapun</li>
+                  <li><b>Install app</b> ba <b>Add to Home screen</b> → <b>Install</b></li>
+                </ol>
+              </>
             )}
-            {device === 'desktop' && (
+            {browser.device === 'desktop' && (
               <ol className="list-decimal space-y-2 pl-5 text-sm">
                 <li><b>Chrome</b> ba <b>Edge</b> e ei page kholun</li>
                 <li>Address bar er dan pashe <b>install icon (🖥️⬇)</b> chapun</li>
