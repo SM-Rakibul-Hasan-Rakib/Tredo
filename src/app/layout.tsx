@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { Outfit, Hind_Siliguri } from 'next/font/google'
 import './globals.css'
 
@@ -15,7 +16,10 @@ export const viewport: Viewport = { themeColor: '#ffffff', width: 'device-width'
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${outfit.variable} ${bangla.variable}`}>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <Script src="/install-prompt.js" strategy="beforeInteractive" />
+      </body>
     </html>
   )
 }

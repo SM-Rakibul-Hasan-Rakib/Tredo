@@ -4,6 +4,12 @@ import { CheckCircle2, Download, X } from 'lucide-react'
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
+declare global {
+  interface Window {
+    __tredoInstallPrompt?: BIP
+  }
+}
+
 /**
  * "Download App" button.
  * - nav: always visible at the bottom-left of the admin side menu (+ floating on phones)
@@ -21,8 +27,16 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
   const [help, setHelp] = useState(false)
 
   useEffect(() => {
-    const on = (e: Event) => { e.preventDefault(); setEvt(e as BIP) }
-    const done = () => { setInstalled(true); setEvt(null) }
+    const on = (e: Event) => {
+      e.preventDefault()
+      window.__tredoInstallPrompt = e as BIP
+      setEvt(e as BIP)
+    }
+    const done = () => {
+      setInstalled(true)
+      setEvt(null)
+      delete window.__tredoInstallPrompt
+    }
     window.addEventListener('beforeinstallprompt', on)
     window.addEventListener('appinstalled', done)
     const ua = navigator.userAgent
@@ -32,6 +46,8 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
       isFacebook: /FBAN|FBAV|FB_IAB/i.test(ua),
       chromeIntent: `intent://${window.location.host}/#Intent;scheme=${window.location.protocol.slice(0, -1)};package=com.android.chrome;end`,
     })
+    // The early root script may have captured the install event before React hydrated.
+    setEvt(window.__tredoInstallPrompt ?? null)
     setInstalled(window.matchMedia('(display-mode: standalone)').matches)
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
@@ -45,6 +61,7 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
     if (evt) {
       await evt.prompt()
       const r = await evt.userChoice
+      delete window.__tredoInstallPrompt
       if (r.outcome === 'accepted') setInstalled(true)
       setEvt(null)
     } else setHelp(true)
@@ -90,9 +107,9 @@ export function InstallApp({ variant = 'footer' }: { variant?: 'footer' | 'nav' 
               <>
                 {browser.isFacebook && (
                   <div className="mb-3 rounded-xl bg-neutral-100 p-3 text-sm">
-                    <p className="mb-3">Facebook-er vitore app install hobe na. Chrome-e khule install korun.</p>
+                    <p className="mb-3">Facebook-er vitore install hoy na. Chrome-e khule ei page-er <b>Download App</b> button chapun; tarpor <b>Install</b> confirmation din.</p>
                     <a href={browser.chromeIntent} onClick={() => setHelp(false)} className="mb-2 inline-flex w-full justify-center rounded-full bg-ink px-4 py-2.5 font-semibold text-white">Chrome-e khulun</a>
-                    <p className="text-xs text-neutral-500">Button kaj na korle Facebook-er ⋮ menu → <b>Open in external browser</b> ba <b>Open in Chrome</b> chapun.</p>
+                    <p className="text-xs text-neutral-500">Chrome-e prompt na ele tokhon ⋮ menu → <b>Install app</b> ba <b>Add to Home screen</b> chapun.</p>
                   </div>
                 )}
                 <ol className="list-decimal space-y-2 pl-5 text-sm">
