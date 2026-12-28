@@ -71,9 +71,9 @@ export function OrderForm({ products, resellers }: { products: Product[]; resell
       })
       if (r.ok) {
         notify('Order created!', { text: `Order #${1000 + r.id} save hoyeche` })
-        // sob input clear, tarpor orders page e
+        // Clear all order details so the next order starts fresh.
         setF(blank()); setLines(firstLines()); setSrc('Messenger'); setTotal(undefined); setWanted(''); setFormKey((k) => k + 1)
-        router.push('/admin/orders'); router.refresh()
+        router.refresh()
       }
       else { setErr(r.error); notify('Order save hoy nai', { type: 'error', text: r.error }) }
     })

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { requireReseller } from '@/lib/auth'
-import { resellerSummary } from '@/lib/reseller-data'
+import { resellerCatalog, resellerSummary } from '@/lib/reseller-data'
 import { tk } from '@/lib/format'
 import { Kpi, PageHead } from '@/components/admin/ui'
 import { ResellerOrders } from '@/components/admin/reseller-orders'
@@ -9,7 +9,7 @@ import { shortDate } from '@/lib/format'
 
 export default async function ResellerHome() {
   const me = await requireReseller()
-  const s = await resellerSummary(me.resellerId)
+  const [s, products] = await Promise.all([resellerSummary(me.resellerId), resellerCatalog()])
   return (
     <>
       <PageHead title={`Hi, ${s.reseller?.name ?? ''} 👋`} sub="Tomar sales, profit ar payout"><Link href="/reseller/new-order" className="btn bg-[#ff5a1f] text-white">+ Place Order</Link></PageHead>
@@ -33,7 +33,7 @@ export default async function ResellerHome() {
             <b className={p.direction === 'in' ? 'text-blue-700' : 'text-green-600'}>{p.direction === 'in' ? 'Tumi dile ' : 'TREDO dilo '}{tk(p.amount)}</b></li>
         ))}</ul> : <p className="py-4 text-center text-sm text-neutral-500">Ekhono kono payment nai</p>}
       </div>
-      <div className="card"><h3 className="mb-2 font-semibold">Recent orders</h3><ResellerOrders orders={s.orders.slice(0, 8)} /></div>
+      <div className="card"><h3 className="mb-2 font-semibold">Recent orders</h3><ResellerOrders orders={s.orders.slice(0, 8)} products={products} /></div>
     </>
   )
 }

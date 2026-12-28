@@ -8,7 +8,7 @@ import { signOut } from '@/app/actions/auth'
 const ADMIN = [
   ['Overview', [['/admin', 'Dashboard', BarChart3]]],
   ['Sales', [['/admin/orders/new', 'New Order', PlusCircle], ['/admin/orders', 'Orders', Package]]],
-  ['Catalog & Costs', [['/admin/products', 'Products & Stock', Boxes], ['/admin/expenses', 'Marketing & Expenses', Receipt]]],
+  ['Catalog & Costs', [['/admin/catalog', 'Catalog', Boxes], ['/admin/products', 'Products & Stock', Package], ['/admin/expenses', 'Marketing & Expenses', Receipt]]],
   ['Website', [['/admin/categories', 'Categories / Brands', Tags], ['/admin/banners', 'Banners', ImageIcon], ['/admin/videos', 'Videos', Clapperboard]]],
   ['Partners', [['/admin/resellers', 'Resellers', Users]]],
   ['Insights', [['/admin/reports', 'Profit Report', TrendingUp]]],

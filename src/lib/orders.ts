@@ -3,6 +3,7 @@ import { updateTag } from 'next/cache'
 import { db } from './supabase/admin'
 import { DELIVERY, type Zone } from './format'
 import type { OrderSource, OrderStatus, ResellerMode } from './types'
+import { sendOrderPush } from './push-notifications'
 
 export type NewOrder = {
   source: OrderSource
@@ -95,5 +96,10 @@ export async function createOrder(o: NewOrder, opts: { allowCustomPrice?: boolea
 
   updateTag('products') // website shows new stock instantly
   updateTag('orders-summary')
+  void sendOrderPush({
+    id: order.id as number,
+    customerName: o.customer_name,
+    source: o.source,
+  })
   return order.id as number
 }

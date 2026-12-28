@@ -21,6 +21,23 @@ export async function getLatestOrderAlert() {
   return data
 }
 
+export async function savePushSubscription(subscription: { endpoint: string; keys: { p256dh: string; auth: string } }) {
+  const me = await requireAdmin()
+  if (!subscription?.endpoint || !subscription.keys?.p256dh || !subscription.keys?.auth) {
+    return { ok: false, error: 'Invalid push subscription' }
+  }
+  const { error } = await db()
+    .from('push_subscriptions')
+    .upsert({
+      user_id: me.id,
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys.p256dh,
+      auth: subscription.keys.auth,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'endpoint' })
+  return error ? { ok: false, error: error.message } : { ok: true }
+}
+
 /* ---------- ORDERS ---------- */
 export async function updateStatus(id: number, status: OrderStatus) {
   await requireAdmin()

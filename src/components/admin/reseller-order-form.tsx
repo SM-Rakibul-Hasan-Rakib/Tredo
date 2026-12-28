@@ -7,6 +7,7 @@ import type { ParsedOrder } from '@/lib/parse-order'
 import { Row } from './ui'
 import { PasteBox } from './paste-box'
 import { PhotosField } from './photos-field'
+import { notify } from './swal'
 
 type P = { id: number; name: string; sell_price: number; reseller_price: number | null; stock: Record<string, number> }
 const inStock = (p?: P) => (p ? Object.entries(p.stock).filter(([, q]) => q > 0).map(([s]) => s) : [])
@@ -26,6 +27,7 @@ export function ResellerOrderForm({ products, initial }: { products: P[]; initia
   const [due, setDue] = useState<number>()
   const [c, setC] = useState({ name: '', phone: '', address: '', note: '' })
   const [image, setImage] = useState('')
+  const [formKey, setFormKey] = useState(0)
   if (!p) return <p className="card text-neutral-500">No products in stock</p>
   const rp = p.reseller_price ?? p.sell_price
 
@@ -48,7 +50,19 @@ export function ResellerOrderForm({ products, initial }: { products: P[]; initia
   const submit = () => start(async () => {
     setErr('')
     const r = await resellerOrder({ ...c, zone, productId: p.id, size, qty, sellPrice: sell, image_url: image })
-    if (r.ok) router.push('/reseller/orders')
+    if (r.ok) {
+      notify('Order created!', { text: `Order #${1000 + r.id} save hoyeche` })
+      setC({ name: '', phone: '', address: '', note: '' })
+      setSize(inStock(p)[0] ?? '')
+      setWanted('')
+      setQty(1)
+      setSell(p.sell_price)
+      setZone('Inside Dhaka')
+      setDue(undefined)
+      setImage('')
+      setFormKey((key) => key + 1)
+      router.refresh()
+    }
     else setErr(r.error)
   })
   const field = (k: keyof typeof c, label: string, cls = '', required = true) => (
@@ -58,7 +72,7 @@ export function ResellerOrderForm({ products, initial }: { products: P[]; initia
   return (
     <form onSubmit={(e) => { e.preventDefault(); submit() }} className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="grid-cols-[minmax(0,1fr)] card grid gap-3 sm:grid-cols-2">
-        <PasteBox onFill={fill} />
+        <PasteBox key={formKey} onFill={fill} />
         <label className="label sm:col-span-2">Product<select value={pid} onChange={(e) => pickProduct(Number(e.target.value))} className="input">{products.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         {field('name', 'Customer name')}{field('phone', 'Customer phone')}
         {field('address', 'Address', 'sm:col-span-2')}
@@ -69,7 +83,7 @@ export function ResellerOrderForm({ products, initial }: { products: P[]; initia
         <label className="label">Your selling price (per pair)<input type="number" step="any" value={sell} onChange={(e) => { setDue(undefined); setSell(Number(e.target.value)) }} className="input" /></label>
         <label className="label">Zone<select value={zone} onChange={(e) => { const z = e.target.value as Zone; setZone(z); if (due) setSell(priceFrom(due, z, qty)) }} className="input"><option>Inside Dhaka</option><option>Outside Dhaka</option></select></label>
         {field('note', 'Note', 'sm:col-span-2', false)}
-        <div className="sm:col-span-2"><PhotosField name="image_url" onChange={setImage} /></div>
+        <div className="sm:col-span-2"><PhotosField key={formKey} name="image_url" onChange={setImage} /></div>
         {err && <p className="rounded-lg bg-red-50 p-2.5 text-sm text-red-600 sm:col-span-2">{err}</p>}
         <button disabled={pending || !size} className="btn bg-[#ff5a1f] text-white sm:col-span-2">{pending ? 'Submitting…' : 'Submit order'}</button>
       </div>
