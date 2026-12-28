@@ -9,6 +9,18 @@ import { RESELLER_MODES, SOURCES, type OrderStatus } from '@/lib/types'
 
 const validMode = (v: unknown) => RESELLER_MODES.some((m) => m.v === v) ? (v as string) : undefined
 
+export async function getLatestOrderAlert() {
+  await requireAdmin()
+  const { data, error } = await db()
+    .from('orders')
+    .select('id, customer_name, source, created_at')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) return null
+  return data
+}
+
 /* ---------- ORDERS ---------- */
 export async function updateStatus(id: number, status: OrderStatus) {
   await requireAdmin()
